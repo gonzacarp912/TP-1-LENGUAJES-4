@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Subir y mostrar imagen (File API)</title>
+  <style>
+    :root { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial; }
+    body { margin: 24px; background:#0b0b0b; color:#f2f2f2; }
+    .card { max-width: 680px; margin:auto; padding:20px; border:1px solid #2a2a2a; border-radius:16px; background:#141414; }
+    .row { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+    label { font-weight: 600; }
+    input[type="file"]{ padding:10px; border:1px solid #2a2a2a; border-radius:10px; background:#0f0f0f; color:#e6e6e6; }
+    .btn { padding:8px 14px; border-radius:10px; border:1px solid #2a2a2a; background:#1d1d1d; color:#f2f2f2; cursor:pointer; }
+    .error { margin-top:10px; color:#ff6b6b; font-weight:600; }
+    figure { margin:16px 0 0; }
+    #preview { max-width:100%; height:auto; display:none; border-radius:12px; border:1px solid #2a2a2a; }
+    #info { opacity:.85; margin-top:6px; font-size:.95rem; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>Subir imagen y mostrarla</h1>
+    <p>Elegí un archivo de imagen. El contenido se lee con la <b>File API</b> y se muestra abajo.</p>
+
+    <div class="row">
+      <label for="fileInput">Archivo:</label>
+      <input id="fileInput" type="file" accept="image/*" />
+      <button id="clearBtn" class="btn" type="button">Limpiar</button>
+    </div>
+
+    <p id="error" class="error" role="alert" aria-live="polite"></p>
+
+    <figure>
+      <img id="preview" alt="Vista previa de la imagen seleccionada" />
+      <figcaption id="info"></figcaption>
+    </figure>
+  </main>
+
+  <script>
+    const input   = document.getElementById('fileInput');
+    const preview = document.getElementById('preview');
+    const info    = document.getElementById('info');
+    const errorEl = document.getElementById('error');
+    const clearBtn= document.getElementById('clearBtn');
+
+    // Utilidad para mostrar tamaños lindos (kB, MB…)
+    function formatBytes(bytes) {
+      const units = ['B', 'KB', 'MB', 'GB'];
+      let i = 0, n = bytes;
+      while (n >= 1024 && i < units.length - 1) { n /= 1024; i++; }
+      return `${n.toFixed(1)} ${units[i]}`;
+    }
+
+    function setError(msg) {
+      errorEl.textContent = msg || '';
+    }
+
+    function resetPreview() {
+      preview.src = '';
+      preview.style.display = 'none';
+      info.textContent = '';
+      setError('');
+      input.value = '';
+    }
+
+    // Validación de imagen por MIME y, si hiciera falta, por extensión
+    function isImageFile(file) {
+      if (!file) return false;
+      if (file.type && file.type.startsWith('image/')) return true;
+      // Fallback por extensión si el navegador no provee type
+      return /\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(file.name);
+    }
+
+    input.addEventListener('change', (e) => {
+      setError('');
+      const file = e.target.files?.[0];           // <- tomamos el primer archivo
+      if (!file) { resetPreview(); return; }
+
+      if (!isImageFile(file)) {
+        resetPreview();
+        setError('El archivo debe ser una imagen válida (png, jpg, webp, etc.).');
+        return;
+      }
+
+      // File API: leemos el contenido con FileReader como Data URL
+      const reader = new FileReader();
+      reader.addEventListener('load', () => {
+        preview.src = reader.result;              // data:image/...;base64,****
+        preview.alt = `Vista previa: ${file.name}`;
+        preview.style.display = 'block';
+        info.textContent = `${file.name} — ${formatBytes(file.size)} — ${file.type || 'tipo desconocido'}`;
+      });
+      reader.addEventListener('error', () => {
+        resetPreview();
+        setError('No se pudo leer el archivo. Probá de nuevo.');
+      });
+      reader.readAsDataURL(file);
+    });
+
+    clearBtn.addEventListener('click', resetPreview);
+  </script>
+</body>
+</html>
